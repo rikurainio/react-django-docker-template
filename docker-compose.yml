@@ -1,0 +1,72 @@
+services:
+  frontend:
+    build: ./frontend
+    container_name: react-frontend
+    ports:
+      - "${FRONTEND_PORT}:${FRONTEND_PORT}"
+    # [rsync copy] sh -c "rsync -a /usr/src/cache/node_modules/ /app/node_modules/
+    # [vanilla copy] sh -c "cp -r /usr/src/cache/node_modules/. /app/node_modules/
+    # command: "cp -r /usr/src/cache/node_modules/. /app/node_modules/ && npm run dev -- --host --port ${FRONTEND_PORT}"
+    volumes:
+      - ./frontend:/app
+    environment:
+      - FRONTEND_PORT=${FRONTEND_PORT}
+      - CHOKIDAR_USEPOLLING=true
+    depends_on:
+      - backend
+
+  backend:
+    build: ./backend
+    container_name: django-backend
+    command: python manage.py runserver 0.0.0.0:${BACKEND_PORT}
+    volumes:
+      - ./backend:/app
+    ports:
+      - "${BACKEND_PORT}:${BACKEND_PORT}"
+    environment:
+      - DB_HOST=${DB_HOST}
+      - DB_NAME=${DB_NAME}
+      - DB_USER=${DB_USER}
+      - DB_PASS=${DB_PASS}
+      - DB_PORT=${DB_PORT}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:15
+    container_name: postgres-db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: ${DB_NAME}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-d", "${DB_NAME}", "-U", "${DB_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "${DB_PORT}:${DB_PORT}"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      # - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  ldap:
+    image: osixia/openldap:1.5.0
+    container_name: dev-ldap
+    environment:
+      - LDAP_ORGANISATION=dev
+      - LDAP_DOMAIN=example.com
+      - LDAP_ADMIN_PASSWORD=admin
+    ports:
+      - "389:389"
+
+volumes:
+  db_data:
+  node_modules:
+      driver: local
+      driver_opts:
+        type: none
+        o: bind
+        device: ./frontend/node_modules

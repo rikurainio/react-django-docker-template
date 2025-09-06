@@ -1,0 +1,34 @@
+# Node.js / frontend
+frontend/node_modules/
+frontend/build/
+frontend/.env.local
+frontend/.env.development.local
+frontend/.env.test.local
+frontend/.env.production.local
+
+# Django / backend
+backend/__pycache__/
+backend/*.pyc
+backend/.env            # if storing secrets
+backend/migrations/*    # optional: usually you commit migrations, but sometimes you ignore __pycache__ in migrations
+
+# Python general
+*.py[cod]
+*.pyo
+*.pyd
+__pycache__/
+*.env
+venv/
+env/
+*.egg-info/
+
+# Docker
+*.log
+docker-compose.override.yml
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
